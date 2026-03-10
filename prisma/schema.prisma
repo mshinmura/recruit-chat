@@ -1,0 +1,107 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+model User {
+  id        String   @id @default(cuid())
+  nickname  String
+  email     String?
+  name      String?
+  phone     String?
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  chatSessions     ChatSession[]
+  interviewRequests InterviewRequest[]
+}
+
+model ChatSession {
+  id             String   @id @default(cuid())
+  sessionToken  String   @unique
+  userId        String
+  startedAt     DateTime @default(now())
+  lastActivityAt DateTime @updatedAt
+  diagnosisPhase String  @default("idle") // idle | in_progress | completed
+  diagnosisStep  Int     @default(0)      // 0-15
+
+  user             User              @relation(fields: [userId], references: [id], onDelete: Cascade)
+  messages         Message[]
+  diagnosisResult  DiagnosisResult?
+  interviewRequest InterviewRequest?
+
+  @@index([sessionToken])
+  @@index([userId])
+}
+
+model Message {
+  id        String   @id @default(cuid())
+  sessionId String
+  role      String   // user | assistant
+  content   String   @db.Text
+  timestamp DateTime @default(now())
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([sessionId])
+}
+
+model DiagnosisResult {
+  id         String   @id @default(cuid())
+  sessionId  String   @unique
+  resultData Json     // { recommendations: [{ job, match, reason }, ...], answers: [...] }
+  createdAt  DateTime @default(now())
+
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+}
+
+model InterviewRequest {
+  id        String   @id @default(cuid())
+  userId    String
+  sessionId String   @unique
+  email     String
+  name      String
+  phone     String
+  remarks   String?  @db.Text
+  status    String   @default("pending") // pending | confirmed | cancelled
+  createdAt DateTime @default(now())
+
+  user    User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  session ChatSession @relation(fields: [sessionId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([status])
+}
+
+model KnowledgeBase {
+  id       String  @id @default(cuid())
+  category String
+  question String  @db.Text
+  answer   String  @db.Text
+  priority Int     @default(0)
+  isActive Boolean @default(true)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+}
+
+model Admin {
+  id           String   @id @default(cuid())
+  email        String   @unique
+  passwordHash String
+  role         String   @default("admin")
+  createdAt    DateTime @default(now())
+}
+
+model AdminSession {
+  id        String   @id @default(cuid())
+  adminId   String
+  token     String   @unique
+  expiresAt DateTime
+
+  @@index([token])
+  @@index([adminId])
+}

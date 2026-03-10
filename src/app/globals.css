@@ -1,0 +1,14 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --fuji-primary: #1a365d;
+  --fuji-secondary: #2c5282;
+  --fuji-accent: #ed8936;
+  --fuji-light: #ebf8ff;
+}
+
+body {
+  @apply bg-fuji-light text-fuji-primary antialiased;
+}
